@@ -1,3 +1,4 @@
+import { AlertTriangle, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ValidationSummary } from "@/components/common/ValidationSummary";
@@ -42,7 +43,14 @@ export function FormDialog({
   const described = error ? describeApiError(error) : null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // A save is in flight: keep the dialog open so the result is visible.
+        if (isPending && !next) return;
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -52,18 +60,26 @@ export function FormDialog({
         <form
           className="flex flex-col gap-4"
           noValidate
+          aria-busy={isPending}
           onSubmit={(event) => {
             event.preventDefault();
+            if (isPending) return;
             onSubmit();
           }}
         >
           {described ? (
             <div
               role="alert"
-              className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm"
+              className="flex gap-3 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm"
             >
-              <p className="font-medium text-foreground">{described.title}</p>
-              <p className="mt-0.5 text-muted-foreground">{described.message}</p>
+              <AlertTriangle
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-destructive"
+              />
+              <div>
+                <p className="font-medium text-foreground">{described.title}</p>
+                <p className="mt-0.5 text-muted-foreground">{described.message}</p>
+              </div>
             </div>
           ) : null}
 
@@ -80,8 +96,15 @@ export function FormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving…" : submitLabel}
+            <Button type="submit" disabled={isPending} aria-busy={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 aria-hidden="true" className="animate-spin" />
+                  Saving…
+                </>
+              ) : (
+                submitLabel
+              )}
             </Button>
           </DialogFooter>
         </form>

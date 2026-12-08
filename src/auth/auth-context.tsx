@@ -142,17 +142,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // Fallback: ensure initialization always completes even if something
-    // unexpected prevents the state update from taking effect.
-    const fallbackTimer = setTimeout(() => {
-      if (!cancelled) {
-        setStatus("unauthenticated");
-      }
-    }, 50);
-
     return () => {
       cancelled = true;
-      clearTimeout(fallbackTimer);
     };
   }, []);
 

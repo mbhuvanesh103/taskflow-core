@@ -120,8 +120,12 @@ apiClient.interceptors.response.use(
       status === 401
         ? "Your session has ended. Please sign in again."
         : status === 403
-          ? "Access denied. Your role doesn't allow this action."
-          : (problem?.detail ?? problem?.title ?? error.message ?? "Request failed");
+          ? (problem?.detail ??
+            problem?.title ??
+            "Access denied. Your role doesn't allow this action.")
+          : status === undefined
+            ? "Unable to connect to the server. Please check your internet connection and try again."
+            : (problem?.detail ?? problem?.title ?? error.message ?? "Request failed");
 
     return Promise.reject(new ApiError(message, status, problem?.errors));
   },

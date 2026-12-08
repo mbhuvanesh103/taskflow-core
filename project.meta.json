@@ -1,0 +1,8 @@
+{
+  "projectName": "TaskFlow Core",
+  "applicationType": "Employee and Task Management System",
+  "framework": "TanStack Start",
+  "frontend": "React",
+  "backend": ".NET 10",
+  "architecture": "Clean Architecture"
+}

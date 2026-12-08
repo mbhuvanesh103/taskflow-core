@@ -16,16 +16,22 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useRouterState({ select: (state) => state.location });
 
   useEffect(() => {
-    if (status === "unauthenticated") {
+    if (status === "unauthenticated" && location.pathname !== "/login") {
       // Send only the pathname and search (not the full origin) so the redirect
       // param can never carry a nested /login URL that compounds on repeat.
-      const redirectTo = location.pathname + location.search;
+      // `location.search` is the parsed search object; `searchStr` is its
+      // serialized form and is what a string concatenation must use.
+      const redirectTo = location.pathname + location.searchStr;
       void navigate({ to: "/login", search: { redirect: redirectTo }, replace: true });
     }
   }, [location, navigate, status]);
 
   if (status !== "authenticated") {
-    return <LoadingState label="Checking your session" />;
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <LoadingState label="Checking your session" className="w-full max-w-sm" />
+      </div>
+    );
   }
 
   return <>{children}</>;

@@ -1,4 +1,4 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Lock } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,15 +19,17 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-6 py-12 text-center",
+        "flex min-h-[14rem] flex-col items-center justify-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-6 py-12 text-center",
         className,
       )}
     >
-      <AlertTriangle aria-hidden="true" className="size-6 text-destructive" />
-      <h3 className="text-sm font-medium text-foreground">{title}</h3>
+      <span className="mb-1 grid size-10 place-items-center rounded-full bg-destructive/10 text-destructive">
+        <AlertTriangle aria-hidden="true" className="size-5" />
+      </span>
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
       {onRetry ? (
-        <Button size="sm" variant="outline" className="mt-2" onClick={onRetry}>
+        <Button size="sm" variant="outline" className="mt-3" onClick={onRetry}>
           Try again
         </Button>
       ) : null}
@@ -47,11 +49,14 @@ export function RestrictedState({
     <div
       role="note"
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-lg border border-border bg-muted/40 px-6 py-12 text-center",
+        "flex min-h-[14rem] flex-col items-center justify-center gap-2 rounded-lg border border-border bg-muted/40 px-6 py-12 text-center",
         className,
       )}
     >
-      <h3 className="text-sm font-medium text-foreground">Not available for your role</h3>
+      <span className="mb-1 grid size-10 place-items-center rounded-full bg-background text-muted-foreground shadow-xs">
+        <Lock aria-hidden="true" className="size-5" />
+      </span>
+      <h3 className="text-sm font-semibold text-foreground">Not available for your role</h3>
       <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
     </div>
   );

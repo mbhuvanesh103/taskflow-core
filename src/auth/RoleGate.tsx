@@ -31,11 +31,12 @@ export const capabilities = {
   manageProjects: ["Admin", "Manager"],
   viewTasks: ["Admin", "Manager", "Employee"],
   manageTasks: ["Admin", "Manager"],
+  viewActivity: ["Admin"],
   viewPeopleDashboard: ["Admin"],
   viewProjectDashboard: ["Admin", "Manager"],
 
   // Navigation visibility (UX only):
-  // Admin: dashboard, users, departments, projects, tasks
+  // Admin: dashboard, users, departments, projects, tasks, activity
   // Manager: dashboard, projects, tasks
   // Employee: dashboard, tasks
   navDashboard: ["Admin", "Manager", "Employee"],
@@ -43,6 +44,7 @@ export const capabilities = {
   navDepartments: ["Admin"],
   navProjects: ["Admin", "Manager"],
   navTasks: ["Admin", "Manager", "Employee"],
+  navActivity: ["Admin"],
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export type Capability = keyof typeof capabilities;

@@ -1,3 +1,4 @@
+import { Search, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -24,22 +25,42 @@ export function ListToolbar({
   actions?: ReactNode | undefined;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full max-w-xs">
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="w-full sm:max-w-xs">
           <Label htmlFor={searchId}>{searchLabel}</Label>
-          <Input
-            id={searchId}
-            type="search"
-            value={search}
-            placeholder="Type to filter…"
-            onChange={(event) => onSearch(event.target.value)}
-            className="mt-1.5"
-          />
+          <div className="relative mt-1.5">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              id={searchId}
+              type="search"
+              value={search}
+              placeholder="Type to filter…"
+              onChange={(event) => onSearch(event.target.value)}
+              className="pr-9 pl-9"
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => onSearch("")}
+                aria-label={`Clear ${searchLabel.toLowerCase()}`}
+                className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
+            ) : null}
+          </div>
         </div>
         {filters}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }

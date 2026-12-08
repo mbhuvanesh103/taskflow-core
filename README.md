@@ -14,6 +14,15 @@ No mock endpoints, no seeded/fake data, no Supabase/Firebase/Node/Mongo backend.
 > TanStack Router. The requested React Router role (route shell + file-based routes)
 > is fulfilled with `@tanstack/react-router`; `react-router-dom` cannot be installed here.
 
+> **Status note (completion program, Phases 5–11):** the live, building solution is
+> `EnterpriseTaskManagement.slnx` at the repository root (`src/EnterpriseTaskManagement.*`
+> + `tests/EnterpriseTaskManagement.Tests`). The numbered `PHASE 7`–`Phase 16` headings
+> below are the historical build log of the earlier `EnterpriseTaskManagement/` snapshot;
+> read them for the reasoning behind pieces still in place, but treat **“Completion
+> Program — Phases 5–11 of 12”** (at the bottom of this file) as the description of the
+> current system: its API surface, middleware pipeline, derived-data policies, tests and
+> live runtime verification.
+
 ---
 
 ## Frontend
@@ -1250,3 +1259,160 @@ Covered: value objects (Email/EmployeeCode/FullName), User/Project/TaskItem rule
 **Blocked:** no SQL Server and no real accounts in this environment, so no database integration tests, no live API/Swagger tests.
 
 **Frontend:** `bun run build` passes; ESLint 0 errors / 11 warnings (template UI files). No frontend test runner exists and no frontend tests were added in this phase — auth, navigation, 401/403, forms, task actions, query invalidation and dashboard state tests remain an open gap.
+
+---
+
+# Completion Program — Phases 5–11 of 12
+
+After the historical `PHASE 7`–`Phase 16` build log above, a second completion program
+delivered the remaining feature and hardening work on the **current** solution
+(`EnterpriseTaskManagement.slnx` at the root: `src/EnterpriseTaskManagement.Domain`,
+`.Application`, `.Infrastructure`, `.API` and `tests/EnterpriseTaskManagement.Tests`),
+one phase at a time: inspect → plan → implement → test → verify → review → report.
+All results below are things that were actually run and observed in this workspace.
+
+## Repository map (current)
+
+| Path | Status |
+| --- | --- |
+| `EnterpriseTaskManagement.slnx` (root) | The live solution: Domain, Application, Infrastructure, API + the test project. |
+| `src/EnterpriseTaskManagement.*` | Backend implementation (Clean Architecture: Domain → Application → Infrastructure, API wires DI only). |
+| `tests/EnterpriseTaskManagement.Tests` | xUnit suite, hand-written helpers and scratch-database support; **no mocking library**. |
+| `EnterpriseTaskManagement/` (folder) | Legacy published snapshot of an earlier iteration (own old `Tests` project). Not part of the root SLNX; kept purely for history. Do not build or edit it. |
+| `src/` (frontend) | React 19 + TypeScript + Vite SPA (TanStack Router/Start, TanStack Query, Axios, React Hook Form + Zod). |
+| `scripts/generate-route-tree.ts` | Regenerates `src/routeTree.gen.ts` with the installed `@tanstack/router-generator` (no new dependency). Vite dev does not always regenerate it; run `bun run scripts/generate-route-tree.ts` after adding a route file. |
+
+## API surface (current — 8 controllers, 29 endpoints)
+
+All controllers route as `api/[controller]`, authorize through JWT bearer tokens, use
+role policies (`AdminOnly`, `ManagerOrAdmin` + per-handler ownership scoping) and return
+RFC 7807 problem details on failure. The backend is the authorization boundary; every
+frontend role check is UX only.
+
+| Method & route | Permissions in brief |
+| --- | --- |
+| `POST /api/Auth/login` | Anonymous; rate limited (10 attempts / min / IP). Returns access token + identity snapshot. No refresh tokens exist by design. |
+| `GET /api/Dashboard/summary` `/tasks` `/projects` `/users` | Authenticated; each part is scope-filtered server-side (Admin = all, Manager = led projects, Employee = own assignments); `null` = not entitled. |
+| `GET/POST/GET/PUT/DELETE /api/Departments` | Reads for any authenticated role; writes Manager/Admin. |
+| `GET /api/Notifications` | Authenticated; scope filtered (`TaskScope`). |
+| `GET/POST/GET/PUT/DELETE /api/Projects` | Reads open to authenticated roles; writes Manager/Admin; a Manager may only act on projects they lead. Duplicate `code` → 409. |
+| `GET/POST/GET/PUT /{publicId}/assignee` `/{publicId}/status` `/DELETE /api/Tasks` | Status transitions enforce the real workflow (Todo→InProgress→Review→Completed; Blocked/Cancelled); every read & write is scoped server-side. |
+| `GET/POST/GET/PUT/DELETE /api/Users` | Roster reads for authenticated roles; writes Admin-only; last active Admin cannot be demoted or deleted (403). |
+| `GET /api/Activity` | **Admin only** (403 for everyone else). |
+
+Plus `GET /health` (anonymous) for liveness. Swagger is enabled Development-only.
+
+### Middleware pipeline (first to last)
+
+```text
+ExceptionHandlingMiddleware → SecurityHeadersMiddleware → Swagger (dev) / HSTS+HTTPS → CORS
+  → Authentication → Authorization → RateLimiter → Controllers
+```
+
+- `ExceptionHandlingMiddleware` maps Application/Domain exceptions onto problem details
+  (400/401/403/404/409/500) and logs server-side; no stack traces or secrets leave the process.
+- `SecurityHeadersMiddleware` adds `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`,
+  `Referrer-Policy: no-referrer` and `Cache-Control: no-store` to every response.
+- Rate limiting: ASP.NET Core's built-in rate limiter, policy `LoginRateLimiter.PolicyName`,
+  applied to `POST /api/Auth/login` — **10 attempts per fixed 1-minute window per remote IP**,
+  rejections are problem-details 429. Every login attempt consumes a permit (success, failure,
+  or validation 400 — validation failures return 400 before the handler but still count).
+  Wait out the window (or restart the API) before login-heavy local testing.
+- Login hardening: all failure paths (unknown email, malformed email, wrong password,
+  deactivated, soft-deleted, provisioned-without-password) throw the same
+  `AuthenticationFailedException` → identical generic 401. On the unknown-account path the
+  handler verifies against a constant synthetic PBKDF2 hash (`UnknownAccountHash` in
+  `LoginCommandHandler`) so response timing cannot distinguish "no such account" from
+  "wrong password" — both burn the full 210,000-iteration check (measured live: ~114 ms vs ~34 ms
+  including DB work, both dominated by PBKDF2).
+
+### Derived data policies (deliberate designs)
+
+- **Notifications are derived, never stored.** `GET /api/Notifications` computes, at request
+  time: overdue non-completed tasks, tasks due within 24 h, and open projects past their
+  target end date — filtered by the caller's `TaskScope` (Employee: assigned only; Manager:
+  their led projects; Admin: all). Envelope: `{ notifications, count }`.
+- **Activity is derived from real audit stamps.** `GET /api/Activity` reads created/updated/
+  completed/deleted audit rows — including soft-deleted records via `GetAllIncludingDeletedAsync`
+  / `IgnoreQueryFilters`, so removals stay visible in history — with true attribution
+  ("what, by whom"). Admin-only. Envelope: `{ activities, count, totalCount }`; `limit` is
+  capped at 100 and an unknown `entityType` is rejected with 400. Pagination counting happens
+  after entity filtering so the "N of M" figure is honest.
+- **Domain events are real.** `TaskItem` raises
+  `TaskAssignedDomainEvent` / `TaskUnassignedDomainEvent` / `TaskCompletedDomainEvent`, `User`
+  raises `UserRegisteredDomainEvent` and friends; aggregates collect events and
+  `AggregateRoot.DrainDomainEvents()` hands them to `IDomainEventDispatcher`
+  (`LoggingDomainEventDispatcher` in Infrastructure), which runs from
+  `ApplicationDbContext.SaveChangesAsync` **after a successful commit**. Observable in the API
+  log; nothing is simulated.
+
+## Build & test status (as of Phase 11 of this program)
+
+```sh
+dotnet build EnterpriseTaskManagement.slnx --nologo   # 0 errors
+dotnet test  EnterpriseTaskManagement.slnx --nologo   # 317/317 passed, 0 warnings
+bunx tsc --noEmit      # exit 0
+bun run build          # exit 0
+bun run lint           # 0 errors / 12 pre-existing warnings
+```
+
+(The `111 tests` figure under `Phase 16` above refers to the legacy
+`EnterpriseTaskManagement/Tests` snapshot project, not this suite.)
+
+## Runtime verification (first fully live run)
+
+Until now the historical sections noted "no SQL Server available". That is no longer true:
+a complete live run was performed against a dedicated scratch database.
+
+- **Scratch database** `TaskFlowCore_IntegrationTestDb` on the local SQL Express
+  (`.\SQLEXPRESS`), schema generated by the exact EF model the API runs
+  (`EnsureCreated`). The real `EnterpriseTaskManagementDb` (and the other local databases)
+  were never touched.
+- **Bootstrap** provisioned one department and four real principals through the production
+  domain objects, repositories, unit of work and password hasher — no SQL scripts, no
+  fabricated rows. These are throwaway test users (`phase10.*@taskflow.test`); their
+  credentials exist only in the session log, never in the repository.
+- **API + frontend driven live:** the API ran on `http://localhost:5027` (connection string
+  swapped via `ConnectionStrings__DefaultConnection` env override; JWT secret from
+  `dotnet user-secrets`, never committed), the SPA on `:5173`, and both were exercised over
+  the real HTTP surface and through the in-app browser.
+- **54/54 live API checks passed**, covering: the login matrix and generic 401s; rate limiting
+  tripping at exactly the 11th attempt; timing equalization measured; RBAC 403s and
+  probe-safe 404s; manager ownership scoping; the full task workflow including rejected
+  direct `InProgress → Completed` transitions; CRUD status codes (201/200/204); duplicate
+  409; last-active-admin escalation guard; exact derived notifications; the activity feed's
+  filtering, caps and validation; all five security headers; and CORS echo/reject.
+- **Browser flows verified** with zero page-level console errors: admin dashboard with a
+  live notification bell (correct messages), the activity page rendering the true audit
+  trail, sign-out → employee sign-in (restricted sidebar, bell at 0, direct `/activity`
+  showing the role restriction state), and server-scoped task lists.
+
+### Documented tradeoffs (accepted, not omissions)
+
+- Access token lives in `localStorage` (standard SPA pattern; XSS-hardened via CSP and
+  framework escaping; a refresh-token exchange is the reserved next step).
+- Minimum password length is 8 characters in the validators.
+- The login rate limiter keys on `RemoteIpAddress` — correct for a directly exposed Kestrel;
+  behind a reverse proxy it must be re-keyed to the forwarded client header.
+- JWT is HMAC-HS256 with a single service secret — appropriate for this single-service API.
+
+### Local configuration quick reference
+
+```sh
+# JWT signing key (never committed):
+dotnet user-secrets set "Jwt:SecretKey" "<32+ bytes>" --project src/EnterpriseTaskManagement.API
+# Or repo frontend config:
+cp .env.example .env   # VITE_API_BASE_URL defaults to http://localhost:5027/api
+```
+
+## Phase 11 of this program — documentation
+
+Brought this document up to date: status pointer at the top, the repository map, the
+current API surface, the middleware pipeline, the derived-data and domain-event designs,
+the live verification record and configuration quick reference. No production code was
+changed in this phase; the documentation now describes what actually exists.
+
+## Remaining (Phase 12)
+
+- Final review pass and repository hygiene / commit decision for all uncommitted work.

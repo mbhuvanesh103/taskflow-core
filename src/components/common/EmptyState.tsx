@@ -8,24 +8,29 @@ export function EmptyState({
   title = "Nothing to show yet",
   description,
   action,
+  icon,
   className,
 }: {
   title?: string | undefined;
   description?: string | undefined;
   action?: ReactNode | undefined;
+  icon?: ReactNode | undefined;
   className?: string | undefined;
 }) {
   return (
     <div
+      role="status"
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-card px-6 py-14 text-center",
+        "flex min-h-[14rem] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center",
         className,
       )}
     >
-      <Inbox aria-hidden="true" className="size-6 text-muted-foreground" />
-      <h3 className="text-sm font-medium text-foreground">{title}</h3>
+      <span className="mb-1 grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
+        {icon ?? <Inbox aria-hidden="true" className="size-5" />}
+      </span>
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       {description ? <p className="max-w-sm text-sm text-muted-foreground">{description}</p> : null}
-      {action ? <div className="mt-2">{action}</div> : null}
+      {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );
 }

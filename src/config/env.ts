@@ -12,7 +12,7 @@ export const env = {
    * Configured only through VITE_API_BASE_URL; the localhost value is the
    * documented development default from launchSettings.json.
    */
-  apiBaseUrl: (rawApiBaseUrl ?? "https://localhost:7001/api").replace(/\/+$/, ""),
+  apiBaseUrl: (rawApiBaseUrl ?? "http://localhost:5027/api").replace(/\/+$/, ""),
   /** Request timeout in milliseconds for all API calls. */
   apiTimeoutMs: Number(import.meta.env["VITE_API_TIMEOUT_MS"] ?? 30000),
   /** localStorage keys used by the auth token interceptors. */

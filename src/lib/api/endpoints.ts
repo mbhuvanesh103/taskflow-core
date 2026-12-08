@@ -5,7 +5,7 @@
  */
 export const endpoints = {
   auth: {
-    login: "/Auth/login",
+    login: "Auth/login",
     refresh: "/Auth/refresh",
     logout: "/Auth/logout",
     me: "/Auth/me",
@@ -27,6 +27,12 @@ export const endpoints = {
     byId: (publicId: string) => `/Tasks/${publicId}`,
     assignee: (publicId: string) => `/Tasks/${publicId}/assignee`,
     status: (publicId: string) => `/Tasks/${publicId}/status`,
+  },
+  notifications: {
+    list: "/Notifications",
+  },
+  activity: {
+    list: "/Activity",
   },
   dashboard: {
     summary: "/Dashboard/summary",

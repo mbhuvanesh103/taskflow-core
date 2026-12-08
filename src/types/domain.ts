@@ -33,7 +33,11 @@ export interface UserSummary {
   fullName: string;
   email: string;
   employeeCode: string;
+  departmentId: PublicId;
+  departmentName: string | null;
+  role: UserRole;
   isActive: boolean;
+  createdAtUtc: string | null;
 }
 
 /** Mirrors Application/Common/Models/DepartmentSummary.cs */
@@ -43,6 +47,12 @@ export interface DepartmentSummary {
   code: string;
   description: string | null;
   isActive: boolean;
+}
+
+/** Mirrors Application/Common/Models/DepartmentDetail.cs */
+export interface DepartmentDetail extends DepartmentSummary {
+  activeEmployeeCount: number;
+  projectCount: number;
 }
 
 /** Mirrors Application/Common/Models/ProjectSummary.cs */
@@ -56,6 +66,15 @@ export interface ProjectSummary {
   status: ProjectStatus;
   startDateUtc: string;
   targetEndDateUtc: string | null;
+}
+
+/** Mirrors Application/Common/Models/ProjectDetail.cs — figures from real task data. */
+export interface ProjectDetail extends ProjectSummary {
+  totalTasks: number;
+  completedTasks: number;
+  pendingTasks: number;
+  overdueTasks: number;
+  assignedUserCount: number;
 }
 
 /** Mirrors Application/Common/Models/TaskSummary.cs */
@@ -87,3 +106,37 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   Completed: "Completed",
   Cancelled: "Cancelled",
 };
+
+/** Mirrors Application/Common/Models/NotificationItem.cs — derived, never stored. */
+export const NOTIFICATION_TYPES = [
+  "overdue-task",
+  "due-soon-task",
+  "project-past-target-end",
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export interface NotificationItem {
+  type: NotificationType;
+  severity: "high" | "medium" | "low";
+  message: string;
+  entityType: "task" | "project";
+  entityPublicId: PublicId;
+  entityLabel: string;
+  timestampUtc: string;
+}
+
+/** Mirrors Application/Common/Models/ActivityEntry.cs — derived from audit stamps. */
+export const ACTIVITY_ACTIONS = ["created", "updated", "completed", "deleted"] as const;
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
+
+export const ACTIVITY_ENTITY_TYPES = ["user", "department", "project", "task"] as const;
+export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[number];
+
+export interface ActivityEntry {
+  entityType: ActivityEntityType;
+  entityPublicId: PublicId;
+  entityLabel: string;
+  action: ActivityAction;
+  actor: string | null;
+  timestampUtc: string;
+}

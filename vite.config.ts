@@ -13,10 +13,15 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
-  server: {
-    entry: "server",
-  },
   resolve: {
     tsconfigPaths: true,
+  },
+  server: {
+    watch: {
+      // The .NET projects live inside this repository. Watching their build
+      // output makes Vite crash with EBUSY whenever a backend build rewrites
+      // apphost.exe, so keep the watcher on the frontend only.
+      ignored: ["**/src/EnterpriseTaskManagement.*/**", "**/tests/**"],
+    },
   },
 });

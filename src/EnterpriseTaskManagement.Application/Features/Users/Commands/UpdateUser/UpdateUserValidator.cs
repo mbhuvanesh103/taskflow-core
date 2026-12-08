@@ -21,7 +21,21 @@ public sealed class UpdateUserValidator : AbstractValidator<UpdateUserCommand>
             .NotEmpty()
             .EmailAddress();
 
+        RuleFor(x => x.EmployeeCode)
+            .NotEmpty()
+            .Matches("^EMP[0-9]{6}$")
+            .WithMessage("Employee code must follow the format EMP followed by 6 digits.")
+            .When(x => x.EmployeeCode is not null);
+
         RuleFor(x => x.DepartmentId)
-            .GreaterThan(0);
+            .NotEmpty();
+
+        RuleFor(x => x.Role)
+            .IsInEnum()
+            .When(x => x.Role.HasValue);
+
+        RuleFor(x => x.Caller)
+            .NotNull()
+            .WithMessage("The caller identity is required.");
     }
 }

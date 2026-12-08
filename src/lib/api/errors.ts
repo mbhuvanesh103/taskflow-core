@@ -67,7 +67,7 @@ export function describeApiError(error: unknown): DescribedError {
       return {
         ...base,
         title: "Access denied",
-        message: "Your role doesn't allow this action.",
+        message: error.message || "Your role doesn't allow this action.",
         canRetry: false,
         isForbidden: true,
       };
@@ -91,6 +91,15 @@ export function describeApiError(error: unknown): DescribedError {
       };
     default:
       if (typeof error.status === "number" && error.status >= 500) return { ...GENERIC, ...base };
+      if (typeof error.status !== "number") {
+        return {
+          ...base,
+          title: "Unable to connect",
+          message:
+            "We couldn't connect to the server. Please check your internet connection and try again.",
+          canRetry: true,
+        };
+      }
       return {
         ...base,
         title: "Something went wrong",

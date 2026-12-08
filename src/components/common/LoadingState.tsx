@@ -15,8 +15,9 @@ export function LoadingState({
     <div
       role="status"
       aria-live="polite"
+      aria-busy="true"
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-card px-6 py-14 text-center",
+        "flex min-h-[14rem] flex-col items-center justify-center gap-3 rounded-lg border border-border bg-card px-6 py-14 text-center",
         className,
       )}
     >
@@ -33,26 +34,40 @@ export function LoadingCards({ count = 4 }: { count?: number }) {
       role="status"
       aria-live="polite"
       aria-label="Loading"
+      aria-busy="true"
       className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
       {Array.from({ length: count }, (_, index) => (
-        <Skeleton key={index} className="h-28 w-full rounded-lg" />
+        <Skeleton key={index} className="h-32 w-full rounded-xl" />
       ))}
     </div>
   );
 }
 
-/** Skeleton placeholder for table shells. */
+/** Skeleton placeholder that mirrors the table shell to avoid layout shift. */
 export function LoadingRows({ rows = 5, columns = 4 }: { rows?: number; columns?: number }) {
   return (
-    <div role="status" aria-live="polite" aria-label="Loading" className="space-y-2">
-      {Array.from({ length: rows }, (_, rowIndex) => (
-        <div key={rowIndex} className="flex gap-3">
-          {Array.from({ length: columns }, (_, columnIndex) => (
-            <Skeleton key={columnIndex} className="h-10 flex-1 rounded-md" />
-          ))}
-        </div>
-      ))}
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading"
+      aria-busy="true"
+      className="overflow-hidden rounded-lg border border-border"
+    >
+      <div className="flex gap-4 border-b border-border bg-muted/40 px-3 py-3">
+        {Array.from({ length: columns }, (_, columnIndex) => (
+          <Skeleton key={columnIndex} className="h-3 flex-1 rounded-sm" />
+        ))}
+      </div>
+      <div className="divide-y divide-border">
+        {Array.from({ length: rows }, (_, rowIndex) => (
+          <div key={rowIndex} className="flex gap-4 px-3 py-4">
+            {Array.from({ length: columns }, (_, columnIndex) => (
+              <Skeleton key={columnIndex} className="h-4 flex-1 rounded-sm" />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

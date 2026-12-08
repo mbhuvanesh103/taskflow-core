@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { LoadingRows } from "@/components/common/LoadingState";
@@ -20,8 +21,10 @@ export function DataTableShell({
   children,
   emptyTitle,
   emptyDescription,
+  emptyAction,
   onRetry,
   className,
+  tableClassName,
 }: {
   caption: string;
   columns: readonly string[];
@@ -29,21 +32,38 @@ export function DataTableShell({
   children?: ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
+  emptyAction?: ReactNode;
   onRetry?: () => void;
   className?: string;
+  tableClassName?: string;
 }) {
   if (state === "loading") return <LoadingRows columns={columns.length} />;
   if (state === "error") return <ErrorState onRetry={onRetry} />;
-  if (state === "empty") return <EmptyState title={emptyTitle} description={emptyDescription} />;
+  if (state === "empty") {
+    return (
+      <EmptyState
+        title={emptyTitle}
+        description={emptyDescription}
+        action={emptyAction}
+        className={className}
+      />
+    );
+  }
 
   return (
-    <div className={cn("w-full overflow-x-auto rounded-lg border border-border", className)}>
-      <Table>
+    <div
+      className={cn("w-full overflow-hidden rounded-lg border border-border bg-card", className)}
+    >
+      <Table className={cn("min-w-[40rem] [&_td]:px-3 [&_th]:px-3", tableClassName)}>
         <caption className="sr-only">{caption}</caption>
-        <TableHeader>
-          <TableRow>
+        <TableHeader className="bg-muted/40">
+          <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
-              <TableHead key={column} scope="col">
+              <TableHead
+                key={column}
+                scope="col"
+                className="h-11 text-xs font-medium tracking-wide text-muted-foreground uppercase"
+              >
                 {column}
               </TableHead>
             ))}
@@ -86,9 +106,10 @@ export function PaginationBar({
           disabled={page <= 1}
           onClick={() => onPageChange?.(page - 1)}
         >
+          <ChevronLeft aria-hidden="true" />
           Previous
         </Button>
-        <span>
+        <span className="px-1 tabular-nums">
           Page {page} of {totalPages}
         </span>
         <Button
@@ -98,6 +119,7 @@ export function PaginationBar({
           onClick={() => onPageChange?.(page + 1)}
         >
           Next
+          <ChevronRight aria-hidden="true" />
         </Button>
       </div>
     </nav>

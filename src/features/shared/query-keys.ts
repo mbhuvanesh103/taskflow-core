@@ -14,6 +14,8 @@ export const queryKeys = {
   projects: ["projects"] as const,
   tasks: ["tasks"] as const,
   dashboard: ["dashboard"] as const,
+  notifications: ["notifications"] as const,
+  activity: ["activity"] as const,
 };
 
 export type EntityKey = keyof typeof queryKeys;

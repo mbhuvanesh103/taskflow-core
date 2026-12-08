@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+
 import { FieldError } from "@/components/common/ValidationSummary";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -26,6 +28,9 @@ export function SelectField({
   disabled = false,
   error,
   hint,
+  hideLabel = false,
+  compact = false,
+  className,
 }: {
   id: string;
   label: string;
@@ -37,39 +42,52 @@ export function SelectField({
   disabled?: boolean;
   error?: string | undefined;
   hint?: string | undefined;
+  /** Keeps the label for assistive tech but removes it from the visual layout. */
+  hideLabel?: boolean;
+  /** Tighter control used inside table rows. */
+  compact?: boolean;
+  className?: string | undefined;
 }) {
   const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <div>
-      <Label htmlFor={id}>
+    <div className={className}>
+      <Label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </Label>
-      <select
-        id={id}
-        value={value}
-        required={required}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
-        onChange={(event) => onChange(event.target.value)}
-        className={cn(
-          "mt-1.5 h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs",
-          "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-          "disabled:cursor-not-allowed disabled:opacity-50",
-          error && "border-destructive",
-        )}
-      >
-        {placeholder ? <option value="">{placeholder}</option> : null}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <div className={cn("relative", !hideLabel && "mt-1.5")}>
+        <select
+          id={id}
+          value={value}
+          required={required}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy || undefined}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(
+            "w-full appearance-none rounded-md border border-input bg-background pr-9 pl-3 text-sm shadow-xs transition-colors",
+            "hover:border-ring/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none",
+            "disabled:cursor-not-allowed disabled:bg-muted/50 disabled:opacity-60",
+            "aria-invalid:border-destructive aria-invalid:ring-destructive/20",
+            compact ? "h-8" : "h-9",
+            error && "border-destructive",
+          )}
+        >
+          {placeholder ? <option value="">{placeholder}</option> : null}
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+      </div>
       {hint ? (
         <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
           {hint}
@@ -150,7 +168,7 @@ export function RelationSelect({
             <button
               type="button"
               onClick={onRetry}
-              className="font-medium text-foreground underline"
+              className="rounded-sm font-medium text-foreground underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               Try again
             </button>
@@ -182,7 +200,7 @@ export function RelationSelect({
 function Note({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <span className="text-sm font-medium">{label}</span>
+      <span className="block text-sm font-medium">{label}</span>
       <p
         role="note"
         className="mt-1.5 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
